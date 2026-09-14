@@ -10,9 +10,9 @@
 	</PropertyGroup>
 
 	<ItemGroup>
-		<PackageReference Include="AWSSDK.SimpleEmailV2" Version="4.0.12" />
-		<PackageReference Include="Microsoft.Extensions.Options" Version="10.0.3" />
-		<PackageReference Include="MimeKit" Version="4.15.1" />
+		<PackageReference Include="AWSSDK.SimpleEmailV2" Version="4.0.104.2" />
+		<PackageReference Include="Microsoft.Extensions.Options" Version="10.0.12" />
+		<PackageReference Include="MimeKit" Version="4.18.0" />
 	</ItemGroup>
 
 	<ItemGroup>
