@@ -10,9 +10,9 @@ A partir desta entrada cada pacote NuGet é versionado individualmente
 `Directory.Build.props`). As entradas abaixo identificam o pacote e a
 versão afetados.
 
-## Não publicado
+## 2026-12-15
 
-### Codout.Framework.NH
+### Codout.Framework.NH 6.3.1
 
 #### Fixed
 - `NHUnitOfWork`: `Rollback` e `RollbackAsync` não lançam mais "Transaction not connected" quando o servidor já desfez a transação (deadlock). Quem chama o rollback dentro de um `catch` volta a ver o erro do banco.
