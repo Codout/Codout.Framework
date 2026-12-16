@@ -127,13 +127,15 @@ jobs:
           set -euo pipefail
           VERSION="${{ steps.resolve.outputs.version }}"
           PROJECT="${{ steps.resolve.outputs.project }}"
-          # IMPORTANT: when overriding the package version via workflow_dispatch,
-          # use ONLY -p:PackageVersion=. Passing -p:Version= cascades to every
-          # project in the build graph (including ProjectReferences), which
-          # silently rewrites dependency versions in the generated .nuspec and
-          # produces broken packages. -p:PackageVersion only affects the
-          # outgoing package and leaves ProjectReference resolution alone.
-          if [ -n "$VERSION" ]; then
+          # -p:PackageVersion is a global property: it also reaches the
+          # ProjectReferences, so the generated .nuspec would declare every
+          # dependency at THIS package's version, even if that version of the
+          # dependency was never published (seen packing NH 6.3.1, which asked
+          # for Data 6.3.1). Override only when the version really differs from
+          # the <Version> in the .csproj.
+          CSPROJ_VERSION=$(dotnet msbuild "$PROJECT" -getProperty:Version)
+          if [ -n "$VERSION" ] && [ "$VERSION" != "$CSPROJ_VERSION" ]; then
+            echo "::warning::Version $VERSION differs from the .csproj ($CSPROJ_VERSION); check the dependency versions in the .nuspec."
             dotnet pack "$PROJECT" --configuration "$CONFIGURATION" --no-build \
               -p:PackageVersion="$VERSION" \
               --output ./artifacts
