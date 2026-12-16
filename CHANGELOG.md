@@ -10,6 +10,16 @@ A partir desta entrada cada pacote NuGet é versionado individualmente
 `Directory.Build.props`). As entradas abaixo identificam o pacote e a
 versão afetados.
 
+## Não publicado
+
+### Codout.Framework.NH
+
+#### Fixed
+- `NHUnitOfWork`: `Rollback` e `RollbackAsync` não lançam mais "Transaction not connected" quando o servidor já desfez a transação (deadlock). Quem chama o rollback dentro de um `catch` volta a ver o erro do banco.
+- `NHUnitOfWork`: se o rollback falhar de verdade depois de uma falha em `Commit`, `CommitAsync`, `InTransaction` ou `InTransactionAsync`, sobe a exceção original, com a falha do rollback em `Exception.Data[NHUnitOfWork.RollbackFailureKey]`.
+- `NHUnitOfWork`: o rollback que segue uma falha do commit assíncrono não usa mais o `CancellationToken` do chamador; uma operação cancelada também é desfeita.
+- `SessionFactoryProvider`: `StopAsync` e `Dispose` simultâneos fecham a fábrica uma vez só.
+
 ## 2026-05-12
 
 ### Build
