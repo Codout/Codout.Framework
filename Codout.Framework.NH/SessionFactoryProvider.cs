@@ -21,6 +21,8 @@ public class SessionFactoryProvider : IHostedService, IDisposable
 {
     private readonly IConfiguration _configuration;
     private readonly Lazy<ISessionFactory> _factory;
+    private readonly object _closeLock = new();
+    private bool _closed;
 
     /// <summary>
     /// Instância preguiçosa do NHibernate ISessionFactory.
@@ -85,16 +87,28 @@ public class SessionFactoryProvider : IHostedService, IDisposable
     // Fecha a fábrica no shutdown
     public Task StopAsync(CancellationToken cancellationToken)
     {
-        if (_factory.IsValueCreated)
-            _factory.Value.Close();
+        CloseFactory();
         return Task.CompletedTask;
     }
 
 #pragma warning disable CA1816 // Dispose original mantido sem GC.SuppressFinalize para preservar o comportamento.
     public void Dispose()
     {
-        if (_factory.IsValueCreated)
+        CloseFactory();
+    }
+
+    // O host pode chamar StopAsync duas vezes ao mesmo tempo, e ainda o Dispose. O NHibernate não
+    // protege Close() contra chamadas simultâneas: as duas destroem o cache de segundo nível.
+    private void CloseFactory()
+    {
+        lock (_closeLock)
+        {
+            if (_closed || !_factory.IsValueCreated)
+                return;
+
+            _closed = true;
             _factory.Value.Dispose();
+        }
     }
 #pragma warning restore CA1816
 }

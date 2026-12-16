@@ -110,6 +110,8 @@ public sealed class NHSqliteFixture : IDisposable
     public void Dispose()
     {
         Factory.Dispose();
+        // No Windows a conexão devolvida ao pool mantém o arquivo aberto e o Delete falha.
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
         if (File.Exists(_dbFile))
             File.Delete(_dbFile);
     }

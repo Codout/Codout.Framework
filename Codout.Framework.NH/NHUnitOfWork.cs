@@ -50,9 +50,9 @@ public class NHUnitOfWork(ISession session) : IUnitOfWork
             Session.Flush();
             _transaction.Commit();
         }
-        catch
+        catch (Exception original)
         {
-            Rollback();
+            RollbackPreserving(original);
             throw;
         }
         finally
@@ -77,6 +77,9 @@ public class NHUnitOfWork(ISession session) : IUnitOfWork
         {
             if (_transaction.IsActive)
                 _transaction.Rollback();
+        }
+        catch (TransactionException e) when (IsAlreadyUndone(e))
+        {
         }
         finally
         {
@@ -103,10 +106,10 @@ public class NHUnitOfWork(ISession session) : IUnitOfWork
             
             return result;
         }
-        catch
+        catch (Exception original)
         {
             if (shouldManageTransaction)
-                Rollback();
+                RollbackPreserving(original);
             throw;
         }
     }
@@ -140,9 +143,9 @@ public class NHUnitOfWork(ISession session) : IUnitOfWork
             await Session.FlushAsync(cancellationToken);
             await _transaction.CommitAsync(cancellationToken);
         }
-        catch
+        catch (Exception original)
         {
-            await RollbackAsync(cancellationToken);
+            await RollbackPreservingAsync(original);
             throw;
         }
         finally
@@ -164,6 +167,9 @@ public class NHUnitOfWork(ISession session) : IUnitOfWork
         {
             if (_transaction.IsActive)
                 await _transaction.RollbackAsync(cancellationToken);
+        }
+        catch (TransactionException e) when (IsAlreadyUndone(e))
+        {
         }
         finally
         {
@@ -193,11 +199,53 @@ public class NHUnitOfWork(ISession session) : IUnitOfWork
             
             return result;
         }
-        catch
+        catch (Exception original)
         {
             if (shouldManageTransaction)
-                await RollbackAsync(cancellationToken);
+                await RollbackPreservingAsync(original);
             throw;
+        }
+    }
+
+    #endregion
+
+    #region Rollback depois de uma falha
+
+    // O servidor derruba a transação sozinho (deadlock, por exemplo) e o NHibernate lança
+    // "Transaction not connected" antes de tentar desfazer: não há transação viva, e quem chama
+    // Rollback dentro de um catch perderia a causa. Sem InnerException só saem essas verificações
+    // de estado; um rollback que falhou de verdade traz a causa interna e continua subindo.
+    private static bool IsAlreadyUndone(TransactionException e) => e.InnerException is null;
+
+    /// <summary>
+    /// Chave em <see cref="Exception.Data"/> com a falha do rollback, quando ela acontece.
+    /// </summary>
+    public const string RollbackFailureKey = "Codout.Framework.NH.RollbackFailure";
+
+    // Um rollback que falha não pode substituir a causa, que o chamador relança: a falha dele
+    // fica anotada na exceção original.
+    private void RollbackPreserving(Exception original)
+    {
+        try
+        {
+            Rollback();
+        }
+        catch (Exception rollbackFailure)
+        {
+            original.Data[RollbackFailureKey] = rollbackFailure.ToString();
+        }
+    }
+
+    // Sem CancellationToken: uma operação cancelada também precisa ser desfeita.
+    private async Task RollbackPreservingAsync(Exception original)
+    {
+        try
+        {
+            await RollbackAsync(CancellationToken.None);
+        }
+        catch (Exception rollbackFailure)
+        {
+            original.Data[RollbackFailureKey] = rollbackFailure.ToString();
         }
     }
 
