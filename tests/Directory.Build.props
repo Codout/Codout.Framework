@@ -11,6 +11,12 @@
 		<AnalysisLevel>none</AnalysisLevel>
 		<!-- Testes exercitam APIs [Obsolete] de propósito (characterization). -->
 		<NoWarn>$(NoWarn);CS0618;CS0612</NoWarn>
+		<!-- Auditoria do NuGet (NU19xx) segue visível como WARNING nos testes, mas
+		     NÃO quebra o build: dependências transitivas exclusivas de teste (ex.:
+		     o SQLite nativo do EF/NH in-memory) não são distribuídas em nenhum
+		     pacote, então um advisory novo nelas não deve bloquear CI/release. Os
+		     projetos PUBLICÁVEIS mantêm a auditoria como erro (proteção real). -->
+		<WarningsNotAsErrors>$(WarningsNotAsErrors);NU1901;NU1902;NU1903;NU1904</WarningsNotAsErrors>
 		<IsPackable>false</IsPackable>
 		<GeneratePackageOnBuild>false</GeneratePackageOnBuild>
 	</PropertyGroup>
